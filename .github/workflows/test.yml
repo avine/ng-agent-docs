@@ -25,3 +25,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:dist
+      # The VitePress site of the README fails on a dead link: catches a broken link in the output too.
+      - run: npm run demo:build

@@ -12,12 +12,21 @@
     "agents",
     "llm"
   ],
+  "homepage": "https://github.com/avine/ng-agent-docs#readme",
+  "bugs": {
+    "url": "https://github.com/avine/ng-agent-docs/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/avine/ng-agent-docs.git"
+  },
   "type": "module",
   "bin": {
     "ng-agent-docs": "dist/ng-agent-docs.mjs"
   },
   "files": [
-    "dist/ng-agent-docs.mjs"
+    "dist/ng-agent-docs.mjs",
+    "vitepress-site/.vitepress/config.mts"
   ],
   "engines": {
     "node": ">=22"
@@ -32,7 +41,11 @@
     "sync-fixtures": "node test/fixtures/sync-single-entry.mts",
     "prepack": "npm run build",
     "format:check": "prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "demo:docs": "node ng-agent-docs.mts --root test/fixtures/multi-entry --extra-docs test/fixtures/guides --out vitepress-site/agent-docs",
+    "demo:dev": "npm run demo:docs && vitepress dev vitepress-site",
+    "demo:build": "npm run demo:docs && vitepress build vitepress-site",
+    "demo:preview": "vitepress preview vitepress-site"
   },
   "dependencies": {
     "ts-morph": "^28.0.0"
@@ -45,6 +58,7 @@
     "prettier": "^3.9.10",
     "prettier-plugin-organize-imports": "^4.3.0",
     "rxjs": "^7.8.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitepress": "^1.6.4"
   }
 }

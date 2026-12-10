@@ -22,6 +22,7 @@ node --test --test-name-pattern="parseJsDoc" test/unit.mts   # a single unit tes
 npm run test:update   # accept the current output as the new snapshot (rewrites all of test/fixtures/expected/)
 npm run test:dist     # bundle with esbuild, then run the snapshot test against dist/ng-agent-docs.mjs
 npm run sync-fixtures # regenerate test/fixtures/single-entry/ from multi-entry/
+npm run demo:build    # VitePress site of the multi-entry fixture; fails on a dead link (demo:dev, demo:preview)
 ```
 
 Run the generator by hand on a fixture (the snapshot runner has no per-case filter):
@@ -30,9 +31,9 @@ Run the generator by hand on a fixture (the snapshot runner has no per-case filt
 node ng-agent-docs.mts --root test/fixtures/multi-entry --out <scratch dir>
 ```
 
-CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs typecheck, `npm test` and `test:dist` on
-Ubuntu, macOS and Windows with Node 22 and 24: paths must work with both separators, and output must not
-depend on line endings or file-system case sensitivity.
+CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs `format:check`, typecheck, `npm test`,
+`test:dist` and `demo:build` on Ubuntu, macOS and Windows with Node 22, 24 and 26: paths must work with
+both separators, and output must not depend on line endings or file-system case sensitivity.
 
 ## Architecture
 
@@ -82,6 +83,8 @@ never dropped silently. Exit codes: 0 ok, 1 warnings with `--strict`, 2 `UsageEr
 
 ## Packaging
 
-The published package contains only `dist/ng-agent-docs.mjs` (see README's "Development" for why).
+The published package contains only `dist/ng-agent-docs.mjs` (see README's "Development" for why), plus
+`vitepress-site/.vitepress/config.mts`, shipped as is for users to copy (README's "Publish the docs as a
+website"): it targets VitePress 1, is not type-checked, and is tested by `demo:build`.
 `ts-morph` is the only runtime dependency and stays external. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
 parameter properties; use `import type` and `.mts` extensions in relative imports.
