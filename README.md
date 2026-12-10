@@ -212,62 +212,76 @@ The `exports` field of the built package only limits imports: agents can still r
 
 ## Publish the docs as a website
 
-Agents already have the docs in `node_modules`, for the exact version installed. For people, the same
-pages can be published as a static website with [VitePress](https://vitepress.dev): search, a sidebar
-with one group per entry point, and every `.md` link rewritten to its HTML page.
-
-The package ships a VitePress configuration, to copy into a folder of the workspace (a copy is not
-updated with the package: compare it with the shipped one after an upgrade):
-
-```bash
-mkdir -p docs-site/.vitepress
-cp node_modules/ng-agent-docs/vitepress-site/.vitepress/config.mts docs-site/.vitepress/
-```
-
-It is also [in this repository](vitepress-site/.vitepress/config.mts). Point its `SRC_DIR` at the generated
-docs, relative to that folder:
-
-```ts
-const SRC_DIR = '../dist/my-lib/agent-docs';
-```
-
-Nothing else in it depends on the library: the title is read from `index.md`, and the sidebar from the
-folders. Then, in the workspace:
+Agents already have the docs in `node_modules`, for the exact version installed. For people, the
+package has a second command, `ng-online-docs`: it builds a static website from the same pages with
+[VitePress](https://vitepress.dev), with search, a sidebar with one group per entry point, and every `.md`
+link rewritten to its HTML page. There is no configuration file to write. Install VitePress next to it:
 
 ```bash
 npm install -D vitepress@^1
 ```
 
+Then, after generating the docs:
+
+```bash
+ng-online-docs --docs dist/my-lib/agent-docs --out dist/docs-site
+```
+
+`--docs` is the folder ng-agent-docs generated: `agent-docs/` in the built package by default, or its
+`--out`. The command reads nothing else, not even the library's sources. The title is read from
+`index.md` (`--title` to change it), and the sidebar from the folders. `--docs` must be inside the
+workspace, as `dist/` is: VitePress looks for `vue` in the `node_modules` above it, and the build fails
+outside.
+
+`--out` is plain HTML files, to copy to any web server. No server configuration is needed (unlike an
+Angular application, there is no route to send to `index.html`):
+
+```bash
+rsync -a --delete dist/docs-site/ user@example.com:/var/www/my-lib-docs/
+```
+
+VitePress empties `--out` on every build: the command refuses a folder that is not empty and holds no site
+it built before (it leaves a `.ng-online-docs` file in it), or that overlaps the docs.
+
+### Under a path, in an application
+
+To serve the site under a path rather than at the root of the domain, give it with `--base`: VitePress
+prefixes every link and asset with it, like Angular's `--base-href`. For example, in the build output of
+a showcase application of the workspace, at `https://example.com/docs/`:
+
 ```json
 "scripts": {
-  "docs:site": "npm run build:my-lib && vitepress build docs-site",
-  "docs:preview": "vitepress preview docs-site"
+  "build:my-lib": "ng build my-lib && ng-agent-docs --root projects/my-lib --strict",
+  "build:showcase": "ng build showcase && ng-online-docs --docs dist/my-lib/agent-docs --out dist/showcase/browser/docs --base /docs/"
 }
 ```
 
-The site is written to `docs-site/.vitepress/dist/`: plain HTML files, to copy to any web server. No
-server configuration is needed (unlike an Angular application, there is no route to send to
-`index.html`):
+`--out` is the application's build folder (`outputPath` in `angular.json`; with the `application`
+builder, its `browser/` subfolder), followed by the path. In the application, link to the site with a
+plain `<a href="/docs/">`, not `routerLink`. A service worker must leave `/docs/**` alone
+(`navigationUrls` in `ngsw-config.json`).
+
+### While writing the docs
 
 ```bash
-rsync -a --delete docs-site/.vitepress/dist/ user@example.com:/var/www/my-lib-docs/
+ng-online-docs --docs dist/my-lib/agent-docs --dev                       # serves the site, reloads on change
+ng-online-docs --docs dist/my-lib/agent-docs --out dist/docs-site --preview  # serves a built site
 ```
 
-To serve it under a path rather than at the root of the domain (`https://example.com/docs/`), set
-`DOCS_BASE` for the build and the preview: VitePress prefixes every link and asset with it, like
-Angular's `--base-href`.
+With `--dev`, a page reloads when ng-agent-docs writes it again, but the sidebar is read once: after a
+symbol is added or removed, run the command again.
 
-```bash
-DOCS_BASE=/docs/ npm run docs:site
-```
+### What the site shows
 
 The raw `.md` files are copied next to the HTML pages, so agents without the package installed can read
 them too: `api/core/round.md` next to `api/core/round.html`.
 
-The configuration also handles what JSDoc text can contain: Vue does not evaluate an Angular
-interpolation (`{{ value }}`), and HTML in the text, such as a type written without backticks
-(`FxFieldBase<Date>`), is shown as text. Write types between backticks anyway, or the generic part is
-lost on any other Markdown renderer.
+JSDoc text is shown as written: Vue does not evaluate an Angular interpolation (`{{ value }}`), and HTML
+in the text, such as a type written without backticks (`FxFieldBase<Date>`), is shown as text. Write
+types between backticks anyway, or the generic part is lost on any other Markdown renderer.
+
+`ng-online-docs --help` lists the options. Exit codes: 0 done, 1 the site could not be built (a dead
+link, for example), 2 usage error, 3 unexpected error.
 
 To see the result on the test fixture, in this repository: `npm run demo:dev`.
 
@@ -276,16 +290,17 @@ To see the result on the test fixture, in this repository: `npm run demo:dev`.
 The command is written in TypeScript: `ng-agent-docs.mts` (the main flow) and its modules in `lib/`.
 Node runs it directly (22.18 or later), without a build. The published package contains a single file
 of the command instead, `dist/ng-agent-docs.mjs`, bundled by esbuild in `prepack`: Node does not strip
-types from files under `node_modules`. It also contains the VitePress configuration of the demo site,
-as is: it is only copied, never run from `node_modules`.
+types from files under `node_modules`. The same goes for `ng-online-docs.mts`, bundled into
+`dist/ng-online-docs.mjs`, and for the VitePress configuration it writes, `lib/site-config.mts`, bundled
+on its own into `dist/lib/site-config.mjs` because VitePress loads it.
 
 ```bash
 npm install
 npm run typecheck     # strict type check of the command and the test scripts
-npm test              # unit tests of the parsers, then snapshot test on the fixtures (CI)
+npm test              # unit tests (parsers, ng-online-docs), then snapshot test on the fixtures (CI)
 npm run test:update   # accept an intended change in the output
 npm run test:dist     # same snapshot test, on the bundled dist/ng-agent-docs.mjs
-npm run demo:dev      # VitePress site of the multi-entry fixture (demo:build, demo:preview)
+npm run demo:dev      # website of the multi-entry fixture (demo:build: with the bundled command, demo:preview)
 ```
 
 Test libraries and expected output are in [test/fixtures/](test/fixtures/README.md).

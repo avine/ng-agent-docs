@@ -1,10 +1,10 @@
 // Checks the site built by `npm run demo:build` (CI runs both), for what the build alone does not catch:
-// the protections of vitepress-site/.vitepress/config.mts that rely on VitePress internals. If a VitePress
-// update breaks them, the build still succeeds, but the pages are wrong.
+// the protections of lib/site-config.mts that rely on VitePress internals. If a VitePress update breaks
+// them, the build still succeeds, but the pages are wrong.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dist = join(import.meta.dirname, '..', 'vitepress-site', '.vitepress', 'dist');
+const dist = join(import.meta.dirname, '..', 'demo', 'site');
 const read = (page: string) => readFileSync(join(dist, page), 'utf8');
 
 const checks: [string, () => boolean][] = [
