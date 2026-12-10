@@ -23,6 +23,7 @@ npm run test:update   # accept the current output as the new snapshot (rewrites 
 npm run test:dist     # bundle with esbuild, then run the snapshot test against dist/ng-agent-docs.mjs
 npm run sync-fixtures # regenerate test/fixtures/single-entry/ from multi-entry/
 npm run demo:build    # VitePress site of the multi-entry fixture; fails on a dead link (demo:dev, demo:preview)
+npm run demo:check    # after demo:build: checks the built pages for what the build does not catch
 ```
 
 Run the generator by hand on a fixture (the snapshot runner has no per-case filter):
@@ -32,8 +33,9 @@ node ng-agent-docs.mts --root test/fixtures/multi-entry --out <scratch dir>
 ```
 
 CI ([.github/workflows/test.yml](.github/workflows/test.yml)) runs `format:check`, typecheck, `npm test`,
-`test:dist` and `demo:build` on Ubuntu, macOS and Windows with Node 22, 24 and 26: paths must work with
-both separators, and output must not depend on line endings or file-system case sensitivity.
+`test:dist`, `demo:build` and `demo:check` on Ubuntu, macOS and Windows with Node 22, 24 and 26: paths
+must work with both separators, and output must not depend on line endings or file-system case
+sensitivity.
 
 ## Architecture
 

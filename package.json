@@ -45,7 +45,8 @@
     "demo:docs": "node ng-agent-docs.mts --root test/fixtures/multi-entry --extra-docs test/fixtures/guides --out vitepress-site/agent-docs",
     "demo:dev": "npm run demo:docs && vitepress dev vitepress-site",
     "demo:build": "npm run demo:docs && vitepress build vitepress-site",
-    "demo:preview": "vitepress preview vitepress-site"
+    "demo:preview": "vitepress preview vitepress-site",
+    "demo:check": "node test/vitepress-site.mts"
   },
   "dependencies": {
     "ts-morph": "^28.0.0"

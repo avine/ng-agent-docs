@@ -27,3 +27,5 @@ jobs:
       - run: npm run test:dist
       # The VitePress site of the README fails on a dead link: catches a broken link in the output too.
       - run: npm run demo:build
+      # What the build does not catch: the config's protections that rely on VitePress internals.
+      - run: npm run demo:check
