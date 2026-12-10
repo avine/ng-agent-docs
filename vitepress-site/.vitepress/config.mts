@@ -98,9 +98,9 @@ export default defineConfig({
   // so that agents can read `/api/core/round.md` where humans read `/api/core/round.html`.
   buildEnd: ({ outDir }) => cpSync(src, outDir, { recursive: true }),
   themeConfig: {
-    nav: [{ text: 'Catalog', link: '/' }],
+    nav: [{ text: 'API reference', link: '/' }],
     sidebar: [
-      { text: 'Catalog', link: '/' },
+      { text: 'API reference', link: '/' },
       ...entryPointGroups('api'),
       ...(existsSync(join(src, 'extra-docs'))
         ? [{ text: 'Guides', link: '/extra-docs/', items: guideItems('extra-docs') }]
