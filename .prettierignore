@@ -1,2 +1,5 @@
 /dist
 /test
+/vitepress-site/agent-docs
+/vitepress-site/.vitepress/cache
+/vitepress-site/.vitepress/dist

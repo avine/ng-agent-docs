@@ -210,12 +210,74 @@ then only the relevant api/.../<Symbol>.md files. Read @acme/ui's .d.ts files on
 The `exports` field of the built package only limits imports: agents can still read
 `node_modules/<package>/agent-docs/` as plain files.
 
+## Publish the docs as a website
+
+Agents already have the docs in `node_modules`, for the exact version installed. For people, the same
+pages can be published as a static website with [VitePress](https://vitepress.dev): search, a sidebar
+with one group per entry point, and every `.md` link rewritten to its HTML page.
+
+The package ships a VitePress configuration, to copy into a folder of the workspace (a copy is not
+updated with the package: compare it with the shipped one after an upgrade):
+
+```bash
+mkdir -p docs-site/.vitepress
+cp node_modules/ng-agent-docs/vitepress-site/.vitepress/config.mts docs-site/.vitepress/
+```
+
+It is also [in this repository](vitepress-site/.vitepress/config.mts). Point its `SRC_DIR` at the generated
+docs, relative to that folder:
+
+```ts
+const SRC_DIR = '../dist/my-lib/agent-docs';
+```
+
+Nothing else in it depends on the library: the title is read from `index.md`, and the sidebar from the
+folders. Then, in the workspace:
+
+```bash
+npm install -D vitepress@^1
+```
+
+```json
+"scripts": {
+  "docs:site": "npm run build:my-lib && vitepress build docs-site",
+  "docs:preview": "vitepress preview docs-site"
+}
+```
+
+The site is written to `docs-site/.vitepress/dist/`: plain HTML files, to copy to any web server. No
+server configuration is needed (unlike an Angular application, there is no route to send to
+`index.html`):
+
+```bash
+rsync -a --delete docs-site/.vitepress/dist/ user@example.com:/var/www/my-lib-docs/
+```
+
+To serve it under a path rather than at the root of the domain (`https://example.com/docs/`), set
+`DOCS_BASE` for the build and the preview: VitePress prefixes every link and asset with it, like
+Angular's `--base-href`.
+
+```bash
+DOCS_BASE=/docs/ npm run docs:site
+```
+
+The raw `.md` files are copied next to the HTML pages, so agents without the package installed can read
+them too: `api/core/round.md` next to `api/core/round.html`.
+
+The configuration also handles what JSDoc text can contain: Vue does not evaluate an Angular
+interpolation (`{{ value }}`), and HTML in the text, such as a type written without backticks
+(`FxFieldBase<Date>`), is shown as text. Write types between backticks anyway, or the generic part is
+lost on any other Markdown renderer.
+
+To see the result on the test fixture, in this repository: `npm run demo:dev`.
+
 ## Development
 
 The command is written in TypeScript: `ng-agent-docs.mts` (the main flow) and its modules in `lib/`.
 Node runs it directly (22.18 or later), without a build. The published package contains a single file
-instead, `dist/ng-agent-docs.mjs`, bundled by esbuild in `prepack`: Node does not strip types from files
-under `node_modules`.
+of the command instead, `dist/ng-agent-docs.mjs`, bundled by esbuild in `prepack`: Node does not strip
+types from files under `node_modules`. It also contains the VitePress configuration of the demo site,
+as is: it is only copied, never run from `node_modules`.
 
 ```bash
 npm install
@@ -223,6 +285,7 @@ npm run typecheck     # strict type check of the command and the test scripts
 npm test              # unit tests of the parsers, then snapshot test on the fixtures (CI)
 npm run test:update   # accept an intended change in the output
 npm run test:dist     # same snapshot test, on the bundled dist/ng-agent-docs.mjs
+npm run demo:dev      # VitePress site of the multi-entry fixture (demo:build, demo:preview)
 ```
 
 Test libraries and expected output are in [test/fixtures/](test/fixtures/README.md).
