@@ -22,7 +22,7 @@ node --test --test-name-pattern="parseJsDoc" test/unit.mts   # a single unit tes
 npm run test:update   # accept the current output as the new snapshot (rewrites all of test/fixtures/expected/)
 npm run test:dist     # bundle with esbuild, then run the snapshot test against dist/ng-agent-docs.mjs
 npm run sync-fixtures # regenerate test/fixtures/single-entry/ from multi-entry/
-npm run demo:build    # VitePress site of the multi-entry fixture; fails on a dead link (demo:dev, demo:preview)
+npm run demo:build    # bundle, then the website of the multi-entry fixture with dist/ng-online-docs.mjs, in demo/; fails on a dead link (demo:dev, demo:preview)
 npm run demo:check    # after demo:build: checks the built pages for what the build does not catch
 ```
 
@@ -40,7 +40,8 @@ sensitivity.
 ## Architecture
 
 [ng-agent-docs.mts](ng-agent-docs.mts) is the main flow, meant to be read top to bottom; its header comment
-maps every module in [lib/](lib/). The pipeline:
+maps every module of the generator in [lib/](lib/) (not `site-config.mts`, which belongs to
+ng-online-docs). The pipeline:
 
 1. **Load** — `config.mts` parses options and validates the output folder (it is `rm -rf`'d each run, so
    the command refuses an `--out` that is/contains the library or holds files without the
@@ -64,6 +65,15 @@ maps every module in [lib/](lib/). The pipeline:
 4. **Write** — wipe the output folder, write pages, copy `--extra-docs`, write `index.md` (and the entry
    point indexes, warning about an entry point without `@packageDocumentation`), print warnings.
 
+A second command, [ng-online-docs.mts](ng-online-docs.mts), builds a website for people from the
+generated folder, with VitePress; `ng-agent-docs` itself knows nothing of it. It writes a VitePress
+configuration in `node_modules/.cache/ng-online-docs/<hash>/.vitepress/` (one folder per mode and `--out`,
+so that runs at the same time do not share it) that imports
+[lib/site-config.mts](lib/site-config.mts) (sidebar, and the protections of JSDoc text from Vue) with the
+options, then calls VitePress's `build()`, `createServer()` or `serve()`. VitePress empties `--out`: it
+must be empty or hold the `.ng-online-docs` marker of a previous build, written as soon as the client
+bundle is, so that a build that fails later leaves it.
+
 Warnings are pushed to a module-level array in `model.mts` via `warn(message, node|file)`; they carry a
 file and line and are printed relative to `--root`. Every export must end up with a page or a warning —
 never dropped silently. Exit codes: 0 ok, 1 warnings with `--strict`, 2 `UsageError` (via `fail()`),
@@ -72,6 +82,9 @@ never dropped silently. Exit codes: 0 ok, 1 warnings with `--strict`, 2 `UsageEr
 ## Tests
 
 - [test/unit.mts](test/unit.mts): unit tests for the regex-heavy text parsers only.
+- [test/online-docs.mts](test/online-docs.mts) (in `test:unit`): ng-online-docs' usage errors and `--out`
+  safety, which stop before VitePress loads. The site itself: `demo:build`, then
+  [test/vitepress-site.mts](test/vitepress-site.mts) (`demo:check`) for what the build does not catch.
 - [test/snapshot.mts](test/snapshot.mts): runs the generator on each case in `CASES`, records
   `console.txt` (command, stdout/stderr, exit code) and selected generated files in
   `test/fixtures/expected/<case>/`, and diffs against the committed snapshot. After a generator change:
@@ -85,8 +98,9 @@ never dropped silently. Exit codes: 0 ok, 1 warnings with `--strict`, 2 `UsageEr
 
 ## Packaging
 
-The published package contains only `dist/ng-agent-docs.mjs` (see README's "Development" for why), plus
-`vitepress-site/.vitepress/config.mts`, shipped as is for users to copy (README's "Publish the docs as a
-website"): it targets VitePress 1, is not type-checked, and is tested by `demo:build`.
+The published package contains only the bundled commands, `dist/ng-agent-docs.mjs` and
+`dist/ng-online-docs.mjs` (see README's "Development" for why), plus `dist/lib/site-config.mjs`, bundled
+on its own because VitePress loads it. ng-online-docs targets VitePress 1, an optional peer dependency,
+imported only when the command runs: `lib/site-config.mts` imports only its types.
 `ts-morph` is the only runtime dependency and stays external. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
 parameter properties; use `import type` and `.mts` extensions in relative imports.

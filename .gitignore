@@ -33,7 +33,5 @@ yarn-error.log
 .DS_Store
 Thumbs.db
 
-# VitePress demo (npm run demo:dev)
-/vitepress-site/agent-docs
-/vitepress-site/.vitepress/cache
-/vitepress-site/.vitepress/dist
+# Demo site (npm run demo:dev)
+/demo
