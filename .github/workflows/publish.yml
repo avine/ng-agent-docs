@@ -1,0 +1,38 @@
+name: Publish
+
+# Pushing a tag vX.Y.Z (`npm version` then `git push --follow-tags`) runs the whole test matrix, then
+# publishes the package to npm. No npm token: npm trusts this workflow (Trusted Publishing, configured
+# in the package's settings on npmjs.com) and adds a provenance attestation.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC token that npm checks instead of a token
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24 # npm 11.5.1 or later, for Trusted Publishing
+          registry-url: https://registry.npmjs.org
+      - name: Check that the tag matches the version in package.json
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm ci
+      # prepack bundles dist/.
+      - run: npm publish --provenance

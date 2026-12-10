@@ -304,3 +304,10 @@ npm run demo:dev      # website of the multi-entry fixture (demo:build: with the
 ```
 
 Test libraries and expected output are in [test/fixtures/](test/fixtures/README.md).
+
+To release, `npm version patch` (or `minor`, `major`), then `git push --follow-tags`: the tag runs
+[publish.yml](.github/workflows/publish.yml), which runs the tests of the CI, then publishes to npm.
+
+## License
+
+[MIT](LICENSE)

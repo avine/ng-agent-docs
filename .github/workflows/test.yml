@@ -1,9 +1,12 @@
 name: Test
 
 on:
+  # Not on tags: publish.yml runs this workflow before publishing.
   push:
+    branches: ['**']
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   test:

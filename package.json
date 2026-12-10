@@ -12,6 +12,7 @@
     "agents",
     "llm"
   ],
+  "license": "MIT",
   "homepage": "https://github.com/avine/ng-agent-docs#readme",
   "bugs": {
     "url": "https://github.com/avine/ng-agent-docs/issues"
