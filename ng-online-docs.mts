@@ -11,8 +11,17 @@
  * is lib/site-config.mts. ng-agent-docs itself does not depend on any of this.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { SITE_MARKER, type SiteOptions } from './lib/site-config.mts';
@@ -29,6 +38,8 @@ const isInside = (file: string, dir: string) =>
   file === dir || file.startsWith(dir.endsWith(sep) ? dir : dir + sep);
 // Files the OS adds to a folder opened in a file manager: a folder with only these is empty.
 const OS_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
+// The images a browser shows in an <img>, for --logo.
+const IMAGE_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif'];
 // From the package.json: next to this file in the sources, one folder up from dist/ once bundled.
 const ownVersion = () => {
   const file = [import.meta.dirname, join(import.meta.dirname, '..')]
@@ -51,7 +62,10 @@ Options:
                       built by this command.
   --base <path>       The path the site is served under: /docs/ for https://example.com/docs/.
                       Default: /.
-  --title <text>      Default: the package name.
+  --title <text>      The name of the site, next to the logo and in the browser tabs.
+                      Default: the package name.
+  --logo <file>       An image shown before the title, in the navigation bar: .svg, .png, .jpg,
+                      .gif, .webp or .avif.
   --dev               Serve the site instead of building it, and reload a page when ng-agent-docs
                       writes it again.
   --preview           Serve the site built in --out, as a web server would.
@@ -65,6 +79,8 @@ interface Config {
   options: SiteOptions;
   mode: 'build' | 'dev' | 'preview';
   port?: number | undefined;
+  /** The --logo image, absolute: copied in the VitePress root, whose public/ folder the site serves. */
+  logo?: string | undefined;
   /** The VitePress root, where its configuration is written. */
   root: string;
 }
@@ -95,6 +111,7 @@ function readConfig(argv: string[]): Config | { print: string } {
           out: { type: 'string' },
           base: { type: 'string', default: '/' },
           title: { type: 'string' },
+          logo: { type: 'string' },
           dev: { type: 'boolean', default: false },
           preview: { type: 'boolean', default: false },
           port: { type: 'string' },
@@ -119,6 +136,11 @@ function readConfig(argv: string[]): Config | { print: string } {
   const port = args.port === undefined ? undefined : Number(args.port);
   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536))
     fail(`--port ${args.port}: not a port number.`);
+  const logo = args.logo === undefined ? undefined : resolve(args.logo);
+  if (logo !== undefined && !(existsSync(logo) && statSync(logo).isFile()))
+    fail(`--logo ${args.logo}: no such file.`);
+  if (logo !== undefined && !IMAGE_EXTENSIONS.includes(extname(logo).toLowerCase()))
+    fail(`--logo ${args.logo}: not an image (${IMAGE_EXTENSIONS.join(', ')}).`);
 
   const docs = resolve(args['agent-docs']);
   if (!existsSync(join(docs, 'index.md')))
@@ -130,7 +152,7 @@ function readConfig(argv: string[]): Config | { print: string } {
   const out = args.out ? resolve(args.out) : join(root, 'dist');
   // VitePress needs the leading and trailing slashes: accept the path without them.
   const base = `/${args.base.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
-  return { options: { docs, out, base, title: args.title }, mode, port, root };
+  return { options: { docs, out, base, title: args.title }, mode, port, logo, root };
 }
 
 /**
@@ -164,7 +186,7 @@ function checkOut({ docs, out }: SiteOptions): void {
   if (reason) fail(`Refusing to use --out ${out}: ${reason}. It would be deleted.`);
 }
 
-async function main({ options, mode, port, root }: Config): Promise<number> {
+async function main({ options, mode, port, logo, root }: Config): Promise<number> {
   if (mode === 'build') checkOut(options);
   if (mode === 'preview' && !existsSync(join(options.out, SITE_MARKER)))
     fail(`No site built in ${options.out}: build it first, without --preview.`);
@@ -179,6 +201,16 @@ async function main({ options, mode, port, root }: Config): Promise<number> {
         )
       : Promise.reject(e),
   );
+
+  // The logo, alone in <root>/public/: the folder the site serves at its root (copied in --out by the
+  // build). Emptied on every run, so that the logo of a previous run does not stay.
+  const publicDir = join(root, 'public');
+  rmSync(publicDir, { recursive: true, force: true });
+  if (logo) {
+    mkdirSync(publicDir, { recursive: true });
+    options.logo = join(publicDir, `logo${extname(logo).toLowerCase()}`);
+    copyFileSync(logo, options.logo);
+  }
 
   // VitePress reads its configuration from <root>/.vitepress/: a file that imports lib/site-config, bundled
   // next to this file, and calls it with the options. Rewritten on every run.

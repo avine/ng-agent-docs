@@ -9,6 +9,7 @@ one symbol, whose JSDoc says what it tests.
 | `single-entry/` | Legacy layout: the same sources, everything exported from `src/public-api.ts`. **Generated, do not edit.** |
 | `no-entry-point/` | A library without any `ng-package.json` nor `exports`: the generator must exit with code 2. |
 | `guides/` | Hand-written docs for `--extra-docs`: an `index.md`, a nested page and a non-markdown file. |
+| `logo.svg` | The `--logo` of the demo website (`npm run demo:build`). |
 | `expected/` | Snapshot of the generator's output for each test case. **Generated, do not edit.** |
 
 ## Workflow

@@ -232,10 +232,17 @@ ng-online-docs --agent-docs dist/my-lib/agent-docs --out dist/docs-site
 ```
 
 `--agent-docs` is the folder ng-agent-docs generated: `agent-docs/` in the built package by default, or
-its `--out`. The command reads nothing else, not even the library's sources. The title is read from
-`index.md` (`--title` to change it), and the sidebar from the folders. `--agent-docs` must be inside
-the workspace, as `dist/` is: VitePress looks for `vue` in the `node_modules` above it, and the build
-fails outside.
+its `--out`. The command reads nothing else, not even the library's sources. The name of the site, next
+to the logo and in the browser tabs, is the package name, read from `index.md`: give another one with
+`--title`. The sidebar follows the folders: one group per entry point, and one for the guides of
+`--extra-docs`.
+
+`--agent-docs` must be inside the workspace, below its `node_modules` folder, as `dist/` is. VitePress
+turns every page into a Vue component that imports `vue`, and looks for it in the `node_modules` folders
+above the page: docs outside the workspace, such as `/tmp/agent-docs`, fail to build.
+
+To show the library's logo before the title, give its image with `--logo` (`.svg`, `.png`, `.jpg`,
+`.gif`, `.webp` or `.avif`): `--logo projects/my-lib/logo.svg`.
 
 `--out` is plain HTML files, to copy to any web server. No server configuration is needed (unlike an
 Angular application, there is no route to send to `index.html`):

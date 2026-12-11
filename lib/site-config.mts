@@ -6,7 +6,7 @@
  * Imports only VitePress types: nothing from VitePress at run time.
  */
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import type { DefaultTheme, UserConfig } from 'vitepress';
 
 export interface SiteOptions {
@@ -18,6 +18,11 @@ export interface SiteOptions {
   base: string;
   /** Default: the package name, from the heading of the generated index.md. */
   title?: string | undefined;
+  /**
+   * An image shown before the title, absolute. Alone in its folder: the site serves that folder at its
+   * root, and the build copies it in `out`.
+   */
+  logo?: string | undefined;
 }
 
 /**
@@ -31,6 +36,7 @@ export function siteConfig({
   out,
   base,
   title: givenTitle,
+  logo,
 }: SiteOptions): UserConfig<DefaultTheme.Config> {
   // The text of the first `# ` heading of a page, without backticks.
   const heading = (file: string) =>
@@ -109,6 +115,8 @@ export function siteConfig({
     // so that agents can read `/api/core/round.md` where humans read `/api/core/round.html`.
     buildEnd: ({ outDir }) => cpSync(docs, outDir, { recursive: true }),
     vite: {
+      // Vite's public folder: by default `public/` in srcDir, which the docs do not have.
+      ...(logo && { publicDir: dirname(logo) }),
       plugins: [
         {
           // Vite empties --out right before writing the client bundle, and VitePress renders the pages
@@ -127,6 +135,7 @@ export function siteConfig({
       ],
     },
     themeConfig: {
+      ...(logo && { logo: `/${basename(logo)}` }),
       nav: [{ text: 'API reference', link: '/' }],
       sidebar: [
         { text: 'API reference', link: '/' },

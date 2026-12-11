@@ -43,6 +43,9 @@ describe('ng-online-docs', () => {
     refused(['--agent-docs', docs, '--out', 'site', '--nope'], /Unknown option '--nope'/);
     refused(['--agent-docs', join(scratch, 'missing'), '--out', 'site'], /No index\.md in .*generate the docs first/);
     refused(['--agent-docs', docs, '--out', 'never-built', '--preview'], /No site built in/);
+    refused(['--agent-docs', docs, '--out', 'site', '--logo', 'missing.svg'], /--logo missing\.svg: no such file/);
+    refused(['--agent-docs', docs, '--out', 'site', '--logo', docs], /no such file/);
+    refused(['--agent-docs', docs, '--out', 'site', '--logo', join(docs, 'index.md')], /not an image/);
   });
 
   // VitePress empties --out: a wrong one (dist/showcase/browser instead of …/docs) would delete an app.
