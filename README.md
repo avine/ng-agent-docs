@@ -242,7 +242,9 @@ turns every page into a Vue component that imports `vue`, and looks for it in th
 above the page: docs outside the workspace, such as `/tmp/agent-docs`, fail to build.
 
 To show the library's logo before the title, give its image with `--logo` (`.svg`, `.png`, `.jpg`,
-`.gif`, `.webp` or `.avif`): `--logo projects/my-lib/logo.svg`.
+`.gif`, `.webp` or `.avif`): `--logo projects/my-lib/logo.svg`. It is also the icon of the browser
+tabs, unless `--favicon` gives another one, such as a square icon when the logo is wide (`.ico` files
+too).
 
 `--out` is plain HTML files, to copy to any web server. No server configuration is needed (unlike an
 Angular application, there is no route to send to `index.html`):

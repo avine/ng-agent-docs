@@ -38,8 +38,9 @@ const isInside = (file: string, dir: string) =>
   file === dir || file.startsWith(dir.endsWith(sep) ? dir : dir + sep);
 // Files the OS adds to a folder opened in a file manager: a folder with only these is empty.
 const OS_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
-// The images a browser shows in an <img>, for --logo.
+// The images a browser shows in an <img>, for --logo, and as an icon, for --favicon.
 const IMAGE_EXTENSIONS = ['.svg', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif'];
+const ICON_EXTENSIONS = [...IMAGE_EXTENSIONS, '.ico'];
 // From the package.json: next to this file in the sources, one folder up from dist/ once bundled.
 const ownVersion = () => {
   const file = [import.meta.dirname, join(import.meta.dirname, '..')]
@@ -66,6 +67,8 @@ Options:
                       Default: the package name.
   --logo <file>       An image shown before the title, in the navigation bar: .svg, .png, .jpg,
                       .gif, .webp or .avif.
+  --favicon <file>    The icon of the browser tabs: an image, as for --logo, or .ico.
+                      Default: the --logo image.
   --dev               Serve the site instead of building it, and reload a page when ng-agent-docs
                       writes it again.
   --preview           Serve the site built in --out, as a web server would.
@@ -79,8 +82,8 @@ interface Config {
   options: SiteOptions;
   mode: 'build' | 'dev' | 'preview';
   port?: number | undefined;
-  /** The --logo image, absolute: copied in the VitePress root, whose public/ folder the site serves. */
-  logo?: string | undefined;
+  /** The --logo and --favicon images, absolute: copied in the public/ folder of the VitePress root. */
+  images: { logo?: string | undefined; favicon?: string | undefined };
   /** The VitePress root, where its configuration is written. */
   root: string;
 }
@@ -112,6 +115,7 @@ function readConfig(argv: string[]): Config | { print: string } {
           base: { type: 'string', default: '/' },
           title: { type: 'string' },
           logo: { type: 'string' },
+          favicon: { type: 'string' },
           dev: { type: 'boolean', default: false },
           preview: { type: 'boolean', default: false },
           port: { type: 'string' },
@@ -136,11 +140,18 @@ function readConfig(argv: string[]): Config | { print: string } {
   const port = args.port === undefined ? undefined : Number(args.port);
   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536))
     fail(`--port ${args.port}: not a port number.`);
-  const logo = args.logo === undefined ? undefined : resolve(args.logo);
-  if (logo !== undefined && !(existsSync(logo) && statSync(logo).isFile()))
-    fail(`--logo ${args.logo}: no such file.`);
-  if (logo !== undefined && !IMAGE_EXTENSIONS.includes(extname(logo).toLowerCase()))
-    fail(`--logo ${args.logo}: not an image (${IMAGE_EXTENSIONS.join(', ')}).`);
+  const image = (option: string, given: string | undefined, extensions: string[]) => {
+    if (given === undefined) return undefined;
+    const file = resolve(given);
+    if (!(existsSync(file) && statSync(file).isFile())) fail(`--${option} ${given}: no such file.`);
+    if (!extensions.includes(extname(file).toLowerCase()))
+      fail(`--${option} ${given}: not an image (${extensions.join(', ')}).`);
+    return file;
+  };
+  const images = {
+    logo: image('logo', args.logo, IMAGE_EXTENSIONS),
+    favicon: image('favicon', args.favicon, ICON_EXTENSIONS),
+  };
 
   const docs = resolve(args['agent-docs']);
   if (!existsSync(join(docs, 'index.md')))
@@ -152,7 +163,7 @@ function readConfig(argv: string[]): Config | { print: string } {
   const out = args.out ? resolve(args.out) : join(root, 'dist');
   // VitePress needs the leading and trailing slashes: accept the path without them.
   const base = `/${args.base.replace(/^\/+|\/+$/g, '')}/`.replace('//', '/');
-  return { options: { docs, out, base, title: args.title }, mode, port, logo, root };
+  return { options: { docs, out, base, title: args.title }, mode, port, images, root };
 }
 
 /**
@@ -186,7 +197,7 @@ function checkOut({ docs, out }: SiteOptions): void {
   if (reason) fail(`Refusing to use --out ${out}: ${reason}. It would be deleted.`);
 }
 
-async function main({ options, mode, port, logo, root }: Config): Promise<number> {
+async function main({ options, mode, port, images, root }: Config): Promise<number> {
   if (mode === 'build') checkOut(options);
   if (mode === 'preview' && !existsSync(join(options.out, SITE_MARKER)))
     fail(`No site built in ${options.out}: build it first, without --preview.`);
@@ -202,14 +213,17 @@ async function main({ options, mode, port, logo, root }: Config): Promise<number
       : Promise.reject(e),
   );
 
-  // The logo, alone in <root>/public/: the folder the site serves at its root (copied in --out by the
-  // build). Emptied on every run, so that the logo of a previous run does not stay.
+  // The images, alone in <root>/public/: the folder the site serves at its root (copied in --out by the
+  // build). Emptied on every run, so that the images of a previous run do not stay.
   const publicDir = join(root, 'public');
   rmSync(publicDir, { recursive: true, force: true });
-  if (logo) {
+  for (const name of ['logo', 'favicon'] as const) {
+    const file = images[name];
+    if (!file) continue;
+    options.publicDir = publicDir;
+    options[name] = `${name}${extname(file).toLowerCase()}`;
     mkdirSync(publicDir, { recursive: true });
-    options.logo = join(publicDir, `logo${extname(logo).toLowerCase()}`);
-    copyFileSync(logo, options.logo);
+    copyFileSync(file, join(publicDir, options[name]));
   }
 
   // VitePress reads its configuration from <root>/.vitepress/: a file that imports lib/site-config, bundled

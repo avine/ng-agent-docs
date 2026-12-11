@@ -6,7 +6,7 @@
  * Imports only VitePress types: nothing from VitePress at run time.
  */
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { DefaultTheme, UserConfig } from 'vitepress';
 
 export interface SiteOptions {
@@ -18,11 +18,12 @@ export interface SiteOptions {
   base: string;
   /** Default: the package name, from the heading of the generated index.md. */
   title?: string | undefined;
-  /**
-   * An image shown before the title, absolute. Alone in its folder: the site serves that folder at its
-   * root, and the build copies it in `out`.
-   */
+  /** A folder the site serves at its root, absolute: the build copies it in `out`. Holds the images. */
+  publicDir?: string | undefined;
+  /** An image of `publicDir`, by name, shown before the title. */
   logo?: string | undefined;
+  /** An image of `publicDir`, by name, the icon of the browser tabs. Default: `logo`. */
+  favicon?: string | undefined;
 }
 
 /**
@@ -36,7 +37,9 @@ export function siteConfig({
   out,
   base,
   title: givenTitle,
+  publicDir,
   logo,
+  favicon = logo,
 }: SiteOptions): UserConfig<DefaultTheme.Config> {
   // The text of the first `# ` heading of a page, without backticks.
   const heading = (file: string) =>
@@ -99,6 +102,8 @@ export function siteConfig({
     outDir: out,
     title,
     description: `${title} API documentation`,
+    // VitePress prefixes the links of the pages with `base`, not those of `head`.
+    head: favicon ? [['link', { rel: 'icon', href: `${base}${favicon}` }]] : [],
     markdown: {
       // The pages are Markdown, not Vue templates, and JSDoc text is copied as is: a type in prose
       // (FxFieldBase<Date>) must stay text, not become an unclosed <Date> element.
@@ -116,7 +121,7 @@ export function siteConfig({
     buildEnd: ({ outDir }) => cpSync(docs, outDir, { recursive: true }),
     vite: {
       // Vite's public folder: by default `public/` in srcDir, which the docs do not have.
-      ...(logo && { publicDir: dirname(logo) }),
+      ...(publicDir && { publicDir }),
       plugins: [
         {
           // Vite empties --out right before writing the client bundle, and VitePress renders the pages
@@ -135,7 +140,7 @@ export function siteConfig({
       ],
     },
     themeConfig: {
-      ...(logo && { logo: `/${basename(logo)}` }),
+      ...(logo && { logo: `/${logo}` }),
       nav: [{ text: 'API reference', link: '/' }],
       sidebar: [
         { text: 'API reference', link: '/' },

@@ -24,11 +24,13 @@ const checks: [string, () => boolean][] = [
   ],
   // buildEnd copies the source folder.
   ['the raw .md pages are next to the HTML', () => existsSync(join(dist, 'api', 'core', 'round.md'))],
-  // --logo: copied from the public folder (vite.publicDir), shown in the navigation bar.
+  // --logo, without --favicon: copied from the public folder (vite.publicDir), shown in the navigation
+  // bar, and the icon of the tabs.
   [
     'the logo is copied and shown',
     () => existsSync(join(dist, 'logo.svg')) && /<img[^>]*class="[^"]*logo[^"]*"[^>]*src="\/logo\.svg"|<img[^>]*src="\/logo\.svg"[^>]*class="[^"]*logo/.test(read('index.html')),
   ],
+  ['the logo is the favicon', () => read('index.html').includes('<link rel="icon" href="/logo.svg">')],
 ];
 
 const failed = checks.filter(([, check]) => !check());
