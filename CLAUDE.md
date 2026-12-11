@@ -108,6 +108,6 @@ imported only when the command runs: `lib/site-config.mts` imports only its type
 purpose: users of ng-agent-docs alone must not install VitePress, Vite and Vue, and the workspace owns
 the versions of VitePress and of the `vue` it builds the site with.
 `ts-morph` is the only runtime dependency and stays external. Releasing: follow [RELEASING.md](RELEASING.md).
-A tag `vX.Y.Z` runs [publish.yml](.github/workflows/publish.yml), which publishes to npm; never run
-`npm publish` locally. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
+A tag `vX.Y.Z` runs [publish.yml](.github/workflows/publish.yml), which stages the version on npm
+(`npm stage publish`) for the maintainer to approve; never run `npm publish` locally. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
 parameter properties; use `import type` and `.mts` extensions in relative imports.
