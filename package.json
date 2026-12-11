@@ -1,6 +1,6 @@
 {
   "name": "ng-agent-docs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Generates compact, per-symbol API docs from an Angular library's JSDoc, so AI agents read only what they need instead of the .d.ts files.",
   "keywords": [
     "angular",
