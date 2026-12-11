@@ -46,9 +46,9 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "demo:docs": "node ng-agent-docs.mts --root test/fixtures/multi-entry --extra-docs test/fixtures/guides --out demo/agent-docs",
-    "demo:dev": "npm run demo:docs && node ng-online-docs.mts --docs demo/agent-docs --dev",
-    "demo:build": "npm run build && npm run demo:docs && node dist/ng-online-docs.mjs --docs demo/agent-docs --out demo/site",
-    "demo:preview": "node ng-online-docs.mts --docs demo/agent-docs --out demo/site --preview",
+    "demo:dev": "node ng-online-docs.mts --agent-docs demo/agent-docs --dev",
+    "demo:preview": "node ng-online-docs.mts --agent-docs demo/agent-docs --out demo/online-docs --preview",
+    "demo:build": "npm run build && npm run demo:docs && node dist/ng-online-docs.mjs --agent-docs demo/agent-docs --out demo/online-docs",
     "demo:check": "node test/vitepress-site.mts"
   },
   "dependencies": {

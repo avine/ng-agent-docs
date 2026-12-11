@@ -224,14 +224,14 @@ npm install -D vitepress@^1
 Then, after generating the docs:
 
 ```bash
-ng-online-docs --docs dist/my-lib/agent-docs --out dist/docs-site
+ng-online-docs --agent-docs dist/my-lib/agent-docs --out dist/docs-site
 ```
 
-`--docs` is the folder ng-agent-docs generated: `agent-docs/` in the built package by default, or its
-`--out`. The command reads nothing else, not even the library's sources. The title is read from
-`index.md` (`--title` to change it), and the sidebar from the folders. `--docs` must be inside the
-workspace, as `dist/` is: VitePress looks for `vue` in the `node_modules` above it, and the build fails
-outside.
+`--agent-docs` is the folder ng-agent-docs generated: `agent-docs/` in the built package by default, or
+its `--out`. The command reads nothing else, not even the library's sources. The title is read from
+`index.md` (`--title` to change it), and the sidebar from the folders. `--agent-docs` must be inside
+the workspace, as `dist/` is: VitePress looks for `vue` in the `node_modules` above it, and the build
+fails outside.
 
 `--out` is plain HTML files, to copy to any web server. No server configuration is needed (unlike an
 Angular application, there is no route to send to `index.html`):
@@ -252,7 +252,7 @@ a showcase application of the workspace, at `https://example.com/docs/`:
 ```json
 "scripts": {
   "build:my-lib": "ng build my-lib && ng-agent-docs --root projects/my-lib --strict",
-  "build:showcase": "ng build showcase && ng-online-docs --docs dist/my-lib/agent-docs --out dist/showcase/browser/docs --base /docs/"
+  "build:showcase": "ng build showcase && ng-online-docs --agent-docs dist/my-lib/agent-docs --out dist/showcase/browser/docs --base /docs/"
 }
 ```
 
@@ -264,17 +264,19 @@ plain `<a href="/docs/">`, not `routerLink`. A service worker must leave `/docs/
 ### While writing the docs
 
 ```bash
-ng-online-docs --docs dist/my-lib/agent-docs --dev                       # serves the site, reloads on change
-ng-online-docs --docs dist/my-lib/agent-docs --out dist/docs-site --preview  # serves a built site
+ng-online-docs --agent-docs dist/my-lib/agent-docs --dev                          # serves the generated pages
+ng-online-docs --agent-docs dist/my-lib/agent-docs --out dist/docs-site --preview  # serves a built site
 ```
 
-With `--dev`, a page reloads when ng-agent-docs writes it again, but the sidebar is read once: after a
-symbol is added or removed, run the command again.
+`--dev` watches the generated pages, not the library's sources: after a change to the JSDoc or to the
+extra docs, run ng-agent-docs again (in a second terminal, for example), and the pages it writes again
+reload. The sidebar is read once: after a symbol is added or removed, run `ng-online-docs --dev` again.
 
 ### What the site shows
 
-The raw `.md` files are copied next to the HTML pages, so agents without the package installed can read
-them too: `api/core/round.md` next to `api/core/round.html`.
+The docs folder is copied as is next to the HTML pages. The raw `.md` files, so agents without the
+package installed can read them too: `api/core/round.md` next to `api/core/round.html`. And the files
+that are not pages, such as a `.scss` file a guide of `--extra-docs` links to: the link works as written.
 
 JSDoc text is shown as written: Vue does not evaluate an Angular interpolation (`{{ value }}`), and HTML
 in the text, such as a type written without backticks (`FxFieldBase<Date>`), is shown as text. Write
@@ -283,7 +285,7 @@ types between backticks anyway, or the generic part is lost on any other Markdow
 `ng-online-docs --help` lists the options. Exit codes: 0 done, 1 the site could not be built (a dead
 link, for example), 2 usage error, 3 unexpected error.
 
-To see the result on the test fixture, in this repository: `npm run demo:dev`.
+To see the result on the test fixture, in this repository: `npm run demo:docs`, then `npm run demo:dev`.
 
 ## Development
 
@@ -300,7 +302,11 @@ npm run typecheck     # strict type check of the command and the test scripts
 npm test              # unit tests (parsers, ng-online-docs), then snapshot test on the fixtures (CI)
 npm run test:update   # accept an intended change in the output
 npm run test:dist     # same snapshot test, on the bundled dist/ng-agent-docs.mjs
-npm run demo:dev      # website of the multi-entry fixture (demo:build: with the bundled command, demo:preview)
+npm run demo:docs     # docs of the multi-entry fixture, in demo/agent-docs/
+npm run demo:dev      # serves them as a website: run demo:docs again after a change
+npm run demo:preview  # after demo:build: serves the built site, as a web server would
+npm run demo:build    # the website, built with the bundled command, in demo/online-docs/
+npm run demo:check    # after demo:build: checks the built site for what the build does not catch (CI)
 ```
 
 Test libraries and expected output are in [test/fixtures/](test/fixtures/README.md).

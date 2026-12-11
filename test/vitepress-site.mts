@@ -4,7 +4,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dist = join(import.meta.dirname, '..', 'demo', 'site');
+const dist = join(import.meta.dirname, '..', 'demo', 'online-docs');
+if (!existsSync(dist)) {
+  console.error(`No site in ${dist}: run \`npm run demo:build\` first.`);
+  process.exit(1);
+}
 const read = (page: string) => readFileSync(join(dist, page), 'utf8');
 
 const checks: [string, () => boolean][] = [

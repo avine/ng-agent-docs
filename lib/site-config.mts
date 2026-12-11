@@ -75,6 +75,9 @@ export function siteConfig({
     ...subDirs(dir).flatMap(guideItems),
   ];
 
+  // The protections below rely on VitePress internals (VITE_EXTRA_EXTENSIONS, v-pre, buildEnd): a VitePress
+  // update can break them and the build still succeed. test/vitepress-site.mts checks them on a built site.
+
   // The extensions of the files that are not pages (a guide's tokens.scss). VitePress turns a link to an
   // extension it does not know into a link to a page (tokens.scss.html): declare them.
   const assetExtensions = (readdirSync(docs, { recursive: true, encoding: 'utf8' }) as string[])

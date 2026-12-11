@@ -36,13 +36,13 @@ describe('ng-online-docs', () => {
   });
 
   test('usage errors: exit code 2', () => {
-    refused(['--out', 'site'], /Missing --docs <dir>/);
-    refused(['--docs', docs], /Missing --out <dir>/);
-    refused(['--docs', docs, '--dev', '--preview'], /choose one/);
-    refused(['--docs', docs, '--dev', '--port', 'abc'], /not a port number/);
-    refused(['--docs', docs, '--out', 'site', '--nope'], /Unknown option '--nope'/);
-    refused(['--docs', join(scratch, 'missing'), '--out', 'site'], /No index\.md in .*generate the docs first/);
-    refused(['--docs', docs, '--out', 'never-built', '--preview'], /No site built in/);
+    refused(['--out', 'site'], /Missing --agent-docs <dir>/);
+    refused(['--agent-docs', docs], /Missing --out <dir>/);
+    refused(['--agent-docs', docs, '--dev', '--preview'], /choose one/);
+    refused(['--agent-docs', docs, '--dev', '--port', 'abc'], /not a port number/);
+    refused(['--agent-docs', docs, '--out', 'site', '--nope'], /Unknown option '--nope'/);
+    refused(['--agent-docs', join(scratch, 'missing'), '--out', 'site'], /No index\.md in .*generate the docs first/);
+    refused(['--agent-docs', docs, '--out', 'never-built', '--preview'], /No site built in/);
   });
 
   // VitePress empties --out: a wrong one (dist/showcase/browser instead of …/docs) would delete an app.
@@ -50,15 +50,15 @@ describe('ng-online-docs', () => {
     const app = join(scratch, 'app');
     mkdirSync(app);
     writeFileSync(join(app, 'index.html'), '<app-root></app-root>\n');
-    refused(['--docs', docs, '--out', app], /not empty and holds no site built by ng-online-docs/);
+    refused(['--agent-docs', docs, '--out', app], /not empty and holds no site built by ng-online-docs/);
     assert.ok(existsSync(join(app, 'index.html')));
   });
 
   test('--out overlapping the docs or the current folder: refused', () => {
-    refused(['--docs', docs, '--out', docs], /it is the docs folder, or contains it/);
-    refused(['--docs', docs, '--out', scratch], /it is the docs folder, or contains it/);
-    refused(['--docs', docs, '--out', join(docs, 'site')], /it is inside the docs folder/);
-    refused(['--docs', docs, '--out', join(scratch, '..')], /docs folder, or contains it/);
-    refused(['--docs', docs, '--out', '.'], /docs folder, or contains it|current folder, or contains it/);
+    refused(['--agent-docs', docs, '--out', docs], /it is the docs folder, or contains it/);
+    refused(['--agent-docs', docs, '--out', scratch], /it is the docs folder, or contains it/);
+    refused(['--agent-docs', docs, '--out', join(docs, 'site')], /it is inside the docs folder/);
+    refused(['--agent-docs', docs, '--out', join(scratch, '..')], /docs folder, or contains it/);
+    refused(['--agent-docs', docs, '--out', '.'], /docs folder, or contains it|current folder, or contains it/);
   });
 });

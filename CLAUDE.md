@@ -22,7 +22,10 @@ node --test --test-name-pattern="parseJsDoc" test/unit.mts   # a single unit tes
 npm run test:update   # accept the current output as the new snapshot (rewrites all of test/fixtures/expected/)
 npm run test:dist     # bundle with esbuild, then run the snapshot test against dist/ng-agent-docs.mjs
 npm run sync-fixtures # regenerate test/fixtures/single-entry/ from multi-entry/
-npm run demo:build    # bundle, then the website of the multi-entry fixture with dist/ng-online-docs.mjs, in demo/; fails on a dead link (demo:dev, demo:preview)
+npm run demo:docs     # generate the docs of the multi-entry fixture in demo/agent-docs/ (before demo:dev, and after a change)
+npm run demo:dev      # serve them with the VitePress dev server: the open pages reload when demo:docs writes them again
+npm run demo:preview  # after demo:build: serve the built site, as a web server would
+npm run demo:build    # bundle, then the website of the multi-entry fixture with dist/ng-online-docs.mjs, in demo/online-docs/; fails on a dead link
 npm run demo:check    # after demo:build: checks the built pages for what the build does not catch
 ```
 
