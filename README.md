@@ -221,6 +221,9 @@ link rewritten to its HTML page. There is no configuration file to write. Instal
 npm install -D vitepress@^1
 ```
 
+VitePress must be installed where ng-agent-docs is: globally too if ng-agent-docs is
+(`npm install -g ng-agent-docs vitepress@^1`).
+
 Then, after generating the docs:
 
 ```bash

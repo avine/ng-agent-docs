@@ -168,11 +168,15 @@ async function main({ options, mode, port, root }: Config): Promise<number> {
   if (mode === 'build') checkOut(options);
   if (mode === 'preview' && !existsSync(join(options.out, SITE_MARKER)))
     fail(`No site built in ${options.out}: build it first, without --preview.`);
-  // Only a missing VitePress is a usage error: any other failure to load it is shown as it is.
+  // Only a missing VitePress is a usage error: any other failure to load it is shown as it is. It is
+  // looked for next to this file: in the workspace, or in the global folder for a global install.
   const vitepress = await import('vitepress').catch((e: unknown) =>
     (e as { code?: string }).code === 'ERR_MODULE_NOT_FOUND' &&
     (e as Error).message.includes("'vitepress'")
-      ? fail('VitePress is not installed in the workspace: npm install -D vitepress@^1')
+      ? fail(
+          'VitePress is not installed next to ng-agent-docs: npm install -D vitepress@^1 in the ' +
+            'workspace, or npm install -g vitepress@^1 if ng-agent-docs is installed globally',
+        )
       : Promise.reject(e),
   );
 

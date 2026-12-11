@@ -104,7 +104,9 @@ never dropped silently. Exit codes: 0 ok, 1 warnings with `--strict`, 2 `UsageEr
 The published package contains only the bundled commands, `dist/ng-agent-docs.mjs` and
 `dist/ng-online-docs.mjs` (see README's "Development" for why), plus `dist/lib/site-config.mjs`, bundled
 on its own because VitePress loads it. ng-online-docs targets VitePress 1, an optional peer dependency,
-imported only when the command runs: `lib/site-config.mts` imports only its types.
+imported only when the command runs: `lib/site-config.mts` imports only its types. Not a dependency, on
+purpose: users of ng-agent-docs alone must not install VitePress, Vite and Vue, and the workspace owns
+the versions of VitePress and of the `vue` it builds the site with.
 `ts-morph` is the only runtime dependency and stays external. Releasing: follow [RELEASING.md](RELEASING.md).
 A tag `vX.Y.Z` runs [publish.yml](.github/workflows/publish.yml), which publishes to npm; never run
 `npm publish` locally. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
