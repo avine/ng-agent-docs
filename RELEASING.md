@@ -26,7 +26,7 @@ publish` is then allowed, which is all the workflow runs.
 A new configuration stays "Pending validation" until the workflow uses it once, within the delay
 npmjs.com shows.
 
-Approving needs 2FA on your npm account, and `npm login` on your machine.
+Approving needs 2FA on your npm account, and `npm login` on your machine for the command line.
 
 ## Choose the version
 
@@ -53,16 +53,27 @@ git push --follow-tags
 `npm version` updates the version in `package.json` and `package-lock.json`, commits them as `X.Y.Z`,
 and tags the commit `vX.Y.Z`. `git push --follow-tags` pushes the commits and the tag.
 
-When the **Publish** workflow is green, approve the staged version:
+When the **Publish** workflow is green, approve the staged version, on npmjs.com or from the command
+line. Either way, it asks for your 2FA code, then publishes the version with the tag `latest`.
+
+**On npmjs.com**: the **Staged Packages** page, filtered by `ng-agent-docs`, shows the version, its tag,
+its SHASUM and its trusted publisher (OIDC, GitHub Actions), with three buttons: **Approve**,
+**Reject** and **Inspect** (downloads the package).
+
+**From the command line**:
 
 ```bash
 npm stage list ng-agent-docs    # the staged versions, with their stage id
 npm stage view <stage-id>       # optional: what was staged
-npm stage approve <stage-id>    # asks for your 2FA code, then publishes it with the tag latest
+npm stage approve <stage-id>
 ```
 
 To inspect the package before approving: `npm stage download <stage-id>`. To drop it instead:
-`npm stage reject <stage-id>` (2FA too); the version can then be staged again.
+`npm stage reject <stage-id>`, or **Reject** on npmjs.com (2FA too); the version can then be staged
+again.
+
+Optional check: the SHASUM of the staged version is the one `npm pack --dry-run` prints on the tagged
+commit, as the build is reproducible.
 
 ## What the workflow does
 
@@ -77,7 +88,8 @@ The `vX.Y.Z` tag runs the **Publish** workflow:
 
 ## Check
 
-- GitHub → Actions → Publish: both jobs green, and `npm stage list ng-agent-docs` shows the version.
+- GitHub → Actions → Publish: both jobs green, and the version is staged (Staged Packages page, or
+  `npm stage list ng-agent-docs`).
 - After the approval, `npm view ng-agent-docs version` prints the new version.
 - The package page on npmjs.com shows it, with the provenance badge.
 
@@ -102,7 +114,7 @@ re-run uses the workflow of the tagged commit: after a change to the workflow, m
 after an unpublish. Reject a staged one (see above), or run `npm version patch` again for the next
 number.
 
-**The staged version is wrong**: `npm stage reject <stage-id>`, fix on `main`, move the tag as above.
+**The staged version is wrong**: reject it (see above), fix on `main`, move the tag as above.
 
 ## A bad release
 
