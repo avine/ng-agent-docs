@@ -105,7 +105,7 @@ The published package contains only the bundled commands, `dist/ng-agent-docs.mj
 `dist/ng-online-docs.mjs` (see README's "Development" for why), plus `dist/lib/site-config.mjs`, bundled
 on its own because VitePress loads it. ng-online-docs targets VitePress 1, an optional peer dependency,
 imported only when the command runs: `lib/site-config.mts` imports only its types.
-`ts-morph` is the only runtime dependency and stays external. A tag `vX.Y.Z` (from `npm version`) runs
-[publish.yml](.github/workflows/publish.yml): the CI workflow, then `npm publish` with npm Trusted Publishing
-(no token; the tag must match `package.json`'s version). TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
+`ts-morph` is the only runtime dependency and stays external. Releasing: follow [RELEASING.md](RELEASING.md).
+A tag `vX.Y.Z` runs [publish.yml](.github/workflows/publish.yml), which publishes to npm; never run
+`npm publish` locally. TypeScript config uses `erasableSyntaxOnly` and `verbatimModuleSyntax`: no enums, namespaces or
 parameter properties; use `import type` and `.mts` extensions in relative imports.
